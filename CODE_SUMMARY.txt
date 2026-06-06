@@ -1,0 +1,201 @@
+Campus Connect - Code Summary and Data Structure Notes
+
+Project overview
+- This is a Flask-based school management app with a browser frontend.
+- Main features: login/register, profile management, timetable and appointments, assignment upload/submit/grade, doubts, chat, and global search.
+- Data is persisted in JSON files and uploaded files are stored in uploads folders.
+
+Core files and what they do
+- app.py
+  - Starts Flask server and exposes all backend APIs.
+  - Loads/saves JSON data files: teachers.json, students.json, assignments.json.
+  - Handles authentication, password change, profile updates, photo uploads.
+  - Manages timetable photo upload and appointment slots.
+  - Handles doubts, chat messages, assignments, grading, and search.
+- templates/index.html
+  - Login and registration page.
+  - Includes global search and password-change modal UI.
+  - Calls backend endpoints for login/register/change password/search.
+- templates/dashboard.html
+  - Main logged-in page layout (sidebar + content area).
+  - Injects dashboard content via static/script.js.
+- static/script.js
+  - Frontend application logic for student and teacher workflows.
+  - Fetches backend APIs, renders dynamic HTML, handles forms/uploads/messages.
+  - Builds appointment calendar UI and student progress charts.
+- static/style.css
+  - Shared visual styles for dashboard components.
+- students.json
+  - Persistent student records keyed by student ID.
+- teachers.json
+  - Persistent teacher records keyed by teacher ID.
+  - Includes timetable, availability, doubts, and message history.
+- assignments.json
+  - Persistent assignment and submission metadata keyed by assignment ID.
+- data.json
+  - Legacy/minimal placeholder JSON structure (not central to current runtime flow).
+- start_backend.bat
+  - Starts backend with virtual environment and installs Flask if missing.
+
+Backend workflow summary (app.py)
+1. Startup
+   - Loads students, teachers, assignments from JSON into in-memory dictionaries.
+   - Ensures upload directories exist.
+   - Rebuilds search Trie from teacher names/subjects and assignment titles.
+
+2. Authentication and profiles
+   - /login verifies role, ID, and password against students/teachers dictionaries.
+   - /profile/<role>/<uid>, /profile/update, /profile/photo manage profile data and profile images.
+   - /change_password validates password complexity and updates correct JSON file.
+
+3. Timetable and appointments
+   - /upload_timetable_photo stores timetable image path per teacher.
+   - /availability/add, /availability/delete, /availability/book manage appointment slots.
+   - Slots are sorted by (date, time) for ordered display.
+
+4. Doubts and messaging
+   - /ask_doubt stores doubt records and pushes priority metadata into a heap.
+   - /answer updates stored answers.
+   - /send_message and /get_messages manage teacher-student chat windows.
+
+5. Assignments
+   - /upload_assignment stores PDF and metadata.
+   - /submit_assignment stores student PDF submissions.
+   - /grade_submission writes grade + feedback.
+   - /student_grades compiles per-student grade list for progress view.
+
+6. Search
+   - /search performs prefix search through Trie and returns top matches.
+
+Frontend workflow summary (script.js + HTML)
+- Resolves backend URL dynamically (saved base URL, fallback to 5000/5001).
+- Stores session identity in localStorage: role, user, name, photo, subject/profile fields.
+- Renders student and teacher dashboard sections dynamically.
+- Uses fetch + JSON/FormData for all API calls.
+- Provides:
+  - Teacher list and timetable viewing.
+  - Appointment calendar navigation and booking.
+  - Doubt asking/answering flows.
+  - Student/teacher chat threads.
+  - Assignment upload/download/submit/grade UI.
+  - Progress charts (Chart.js), with fallback visualization when Chart is unavailable.
+
+Data structures used: purpose and how
+
+1) Python dict
+- Where used:
+  - teachers, students, assignments in app.py.
+  - Nested profile, timetable, doubts, messages, submissions structures.
+- Purpose:
+  - Fast key-based lookup by IDs (teacher ID, student ID, assignment ID).
+- How:
+  - Example pattern: teachers[tid], students[sid], assignments[aid].
+  - Nested dictionaries store structured domain data for each feature.
+
+2) Python list
+- Where used:
+  - availability slots, doubts per student, message lists, Trie results, API response lists.
+- Purpose:
+  - Ordered collections for display and iteration.
+- How:
+  - Append items as events happen, then sort/filter/map as needed.
+
+3) Python defaultdict(list) for doubt_pq
+- Where used:
+  - doubt_pq = defaultdict(list)
+- Purpose:
+  - Keeps a separate priority queue (heap container list) per teacher.
+- How:
+  - Missing teacher key auto-creates an empty list.
+  - heapq.heappush inserts (-priority, index, student_id).
+
+4) heapq (priority queue / heap)
+- Where used:
+  - In /ask_doubt route.
+- Purpose:
+  - Prioritize doubts so urgent/longer doubts can be processed first.
+- How:
+  - Python heapq is a min-heap, so negative priority is used to simulate max-heap behavior.
+
+5) Trie (custom TrieNode + Trie classes)
+- Where used:
+  - global_trie in app.py, rebuilt from teachers and assignments.
+- Purpose:
+  - Efficient prefix-based global search.
+- How:
+  - insert(word, data) stores nodes per character.
+  - search_prefix(prefix) navigates to prefix node and recursively collects all results.
+
+6) defaultdict(deque(maxlen=100)) for chat_history
+- Where used:
+  - chat_history = defaultdict(lambda: deque(maxlen=100))
+- Purpose:
+  - Per-room rolling chat window with bounded memory.
+- How:
+  - Each room key (teacher_student) gets its own deque.
+  - append() adds message; oldest messages auto-drop after 100.
+
+7) deque (double-ended queue)
+- Where used:
+  - Chat session cache in memory.
+- Purpose:
+  - Efficient appends while keeping fixed history length.
+- How:
+  - Used as ring buffer for quick recent-message retrieval.
+
+8) JavaScript object literals
+- Where used:
+  - current user state, appointmentState, slotsByDate, payload objects, API JSON payloads.
+- Purpose:
+  - Represent structured state and request/response data.
+- How:
+  - Read and write properties directly, then render UI from object state.
+
+9) JavaScript arrays
+- Where used:
+  - candidate API URLs, day/period lists, slot lists, grade collections.
+- Purpose:
+  - Sequential processing for rendering and analytics.
+- How:
+  - Uses filter/map/reduce/sort for transformations and summaries.
+
+10) JavaScript Set
+- Where used:
+  - API candidate de-duplication: unique = [...new Set(candidates)].
+- Purpose:
+  - Remove duplicates before backend connectivity checks.
+- How:
+  - Construct Set from array, spread back into array.
+
+11) Browser localStorage (key-value store)
+- Where used:
+  - Persist role/user/name/photo and backend API base between page loads.
+- Purpose:
+  - Lightweight client-side session persistence.
+- How:
+  - localStorage.setItem/getItem/clear around login/logout and profile refresh.
+
+12) FormData
+- Where used:
+  - File uploads: profile photos, timetable images, assignment PDFs, submissions.
+- Purpose:
+  - Multipart form payload with files.
+- How:
+  - Append fields and file object, then send via fetch POST.
+
+How these structures work together in practice
+- Dictionaries hold long-lived entities (users, teachers, assignments).
+- Lists inside dictionaries model one-to-many relationships (submissions, doubts, slots).
+- Trie indexes selected text fields for fast prefix search.
+- Heap tracks doubt priority metadata for potential priority-driven processing.
+- Deque keeps recent chats in memory efficiently, while compact copies are also persisted in JSON.
+- Frontend arrays/objects transform API data into renderable dashboard sections and charts.
+
+Current persistence model
+- In-memory data is loaded from JSON at startup.
+- Every write operation calls save_data(...), which rewrites the related JSON file.
+- Uploaded binary files are stored in uploads/* directories and paths are saved in JSON.
+
+Notes
+- This project is file-based (JSON) and single-process oriented; it works well for small deployments and demos.
+- For multi-user scale, the same data structures would map naturally to database tables/collections and indexed search.

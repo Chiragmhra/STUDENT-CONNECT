@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Connect - Dashboard</title>
+    <link rel="stylesheet" href="../static/style.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f7fc;
+            color: #333;
+        }
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: #2c3e50;
+            color: white;
+            padding: 30px 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar h2 {
+            margin-bottom: 40px;
+            text-align: center;
+            font-size: 1.8rem;
+        }
+        .sidebar button {
+            width: 100%;
+            padding: 14px 20px;
+            margin: 8px 0;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .sidebar button:hover {
+            background: #3498db;
+            transform: translateX(8px);
+        }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            margin-left: 260px;
+            padding: 40px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        #welcome {
+            font-size: 2.2rem;
+            color: #2c3e50;
+        }
+        .global-search {
+            width: 420px;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 30px;
+            font-size: 1rem;
+        }
+        .global-search:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .content {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            padding: 30px;
+            min-height: 75vh;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>Campus Connect</h2>
+
+        <div class="sidebar-profile">
+            <img id="sidebar-photo" class="sidebar-avatar" src="" alt="Profile Photo">
+            <div id="sidebar-name" class="sidebar-name">User</div>
+        </div>
+        
+        <button onclick="loadHome()">🏠 Dashboard Home</button>
+        <button onclick="loadProfileEditor()">👤 My Profile</button>
+        <button onclick="loadTeachers()">👨‍🏫 Teachers & Timetables</button>
+        <button onclick="loadAssignments()">📚 Assignments</button>
+        <button onclick="loadChats()">💬 Messages</button>
+        <button onclick="loadDoubtsForCurrentUser()">❓ Doubts</button>
+
+        <button onclick="logout()" style="margin-top: 60px; background:#e74c3c;">
+            🚪 Logout
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <div class="header">
+            <h2 id="welcome">Welcome, User</h2>
+            
+            <!-- Global Search -->
+            <input type="text" id="global-search" class="global-search" 
+                   placeholder="🔍 Search teachers, assignments, doubts..." 
+                   onkeypress="if(event.key === 'Enter') performGlobalSearch()">
+        </div>
+
+        <div id="content" class="content">
+            <!-- All dynamic content will be loaded here by script.js -->
+            <p style="text-align:center; color:#777; margin-top:120px; font-size:1.1rem;">
+                Choose an option from the left sidebar to get started
+            </p>
+        </div>
+    </div>
+</div>
+
+<script src="../static/script.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</body>
+</html>

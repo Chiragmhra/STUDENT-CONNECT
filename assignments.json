@@ -1,0 +1,16 @@
+{
+    "b048e3ad": {
+        "title": "1",
+        "teacher": "123456",
+        "filename": "b048e3ad.pdf",
+        "uploaded_at": "27 Mar 2026, 13:39",
+        "submissions": {
+            "24011402": {
+                "filename": "b048e3ad_24011402.pdf",
+                "submitted_at": "27 Mar 2026, 13:39",
+                "grade": 90,
+                "feedback": "very good"
+            }
+        }
+    }
+}

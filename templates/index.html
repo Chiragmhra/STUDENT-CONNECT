@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Connect - Smart School Platform</title>
+    <link rel="stylesheet" href="../static/style.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #4a6cf7;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+        .header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 40px;
+        }
+        .login-box {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 380px;
+            margin: 0 auto;
+        }
+        input, select, button {
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        input:focus, select:focus {
+            border-color: #4a6cf7;
+            outline: none;
+        }
+        button {
+            background: #4a6cf7;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #3b5acc;
+            transform: translateY(-2px);
+        }
+        .register-section {
+            margin-top: 40px;
+            text-align: center;
+        }
+        .register-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .global-search {
+            width: 100%;
+            max-width: 500px;
+            margin: 20px auto;
+            display: block;
+        }
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+        .link-btn {
+            background: transparent;
+            color: #4a6cf7;
+            border: none;
+            padding: 0;
+            text-decoration: underline;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pwd-box {
+            margin-top: 8px;
+            text-align: right;
+        }
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 16px;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 430px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-card h3 {
+            margin: 0 0 12px;
+            color: #1f2937;
+        }
+        .policy {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Campus Connect</h1>
+        <p>Smart School Management Platform</p>
+    </div>
+
+    <div class="content">
+
+        <!-- Global Search -->
+        <input type="text" id="global-search" class="global-search" 
+               placeholder="🔍 Search teachers, subjects, assignments..." 
+               onkeypress="if(event.key === 'Enter') performGlobalSearch()">
+
+        <!-- Login Section -->
+        <div class="login-box">
+            <h2 style="text-align:center; margin-bottom:10px;">Login</h2>
+            
+            <select id="role">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+            </select>
+
+            <input id="id" placeholder="Enter ID (e.g. S001 or T001)">
+            <input id="password" type="password" placeholder="Password (same as ID for demo)">
+
+            <button onclick="login()">🚪 Login</button>
+            <div class="pwd-box">
+                <button class="link-btn" onclick="openChangePassword()">Change Password</button>
+            </div>
+
+            <div id="login-message" class="message"></div>
+        </div>
+
+        <!-- Register Section -->
+        <div class="register-section">
+            <h3>New User? Register Here</h3>
+            <div class="register-buttons">
+                <button onclick="showRegister('student')">Register as Student</button>
+                <button onclick="showRegister('teacher')">Register as Teacher</button>
+            </div>
+
+            <!-- Student Register Form -->
+            <div id="register-student" style="display:none; max-width:380px; margin:20px auto;">
+                <input id="stu-id" placeholder="Student ID (e.g. S001)">
+                <input id="stu-name" placeholder="Full Name">
+                <button onclick="registerStudent()">Register Student</button>
+            </div>
+
+            <!-- Teacher Register Form -->
+            <div id="register-teacher" style="display:none; max-width:380px; margin:20px auto;">
+                <input id="tea-id" placeholder="Teacher ID (e.g. T001)">
+                <input id="tea-name" placeholder="Full Name">
+                <input id="tea-subject" placeholder="Subject (e.g. Mathematics)">
+                <button onclick="registerTeacher()">Register Teacher</button>
+            </div>
+
+            <div id="register-message" class="message"></div>
+        </div>
+
+    </div>
+</div>
+
+<div id="pwd-modal" class="modal">
+    <div class="modal-card">
+        <h3>Change Password</h3>
+        <select id="cp-role">
+            <option value="student">Student</option>
+            <option value="teacher">Teacher</option>
+        </select>
+        <input id="cp-id" placeholder="ID">
+        <input id="cp-old" type="password" placeholder="Current Password">
+        <input id="cp-new" type="password" placeholder="New Password">
+        <input id="cp-confirm" type="password" placeholder="Confirm New Password">
+        <div class="policy">Password rule: max 12 chars, at least 1 uppercase and 1 special character.</div>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+            <button onclick="submitChangePassword()" style="flex:1;">Update</button>
+            <button onclick="closeChangePassword()" style="flex:1; background:#6b7280;">Cancel</button>
+        </div>
+        <div id="cp-message" class="message" style="display:none;"></div>
+    </div>
+</div>
+
+<script src="../static/script.js"></script>
+
+<script>
+    const API_STORAGE_KEY = "backend_api";
+    let API_BASE = window.location.protocol === "file:" ? "" : "";
+
+    function resolveApiBase() {
+        if (window.location.protocol !== "file:") {
+            API_BASE = "";
+            return Promise.resolve(API_BASE);
+        }
+
+        if (API_BASE) return Promise.resolve(API_BASE);
+
+        const saved = localStorage.getItem(API_STORAGE_KEY);
+        const candidates = [saved, "http://127.0.0.1:5000", "http://127.0.0.1:5001"].filter(Boolean);
+        const unique = [...new Set(candidates)];
+
+        const tryCandidate = (idx) => {
+            if (idx >= unique.length) {
+                API_BASE = "http://127.0.0.1:5000";
+                return Promise.resolve(API_BASE);
+            }
+
+            return fetch(unique[idx] + "/teachers")
+                .then(r => {
+                    if (!r.ok) return tryCandidate(idx + 1);
+                    API_BASE = unique[idx];
+                    localStorage.setItem(API_STORAGE_KEY, API_BASE);
+                    return API_BASE;
+                })
+                .catch(() => tryCandidate(idx + 1));
+        };
+
+        return tryCandidate(0);
+    }
+
+    function apiFetch(path, options) {
+        return resolveApiBase().then(() => fetch(API_BASE + path, options));
+    }
+
+    // Global Search
+    function performGlobalSearch() {
+        const query = document.getElementById("global-search").value.trim();
+        if (!query || query.length < 2) {
+            alert("Please enter at least 2 characters to search.");
+            return;
+        }
+
+        apiFetch("/search?q=" + encodeURIComponent(query))
+            .then(r => r.json())
+            .then(results => {
+                if (results.length === 0) {
+                    alert("No results found for '" + query + "'");
+                } else {
+                    let msg = "Search Results:\n\n";
+                    results.forEach(item => {
+                        if (item.type === "teacher") {
+                            msg += `👨‍🏫 Teacher: ${item.name} (${item.subject || 'N/A'})\n`;
+                        } else if (item.type === "assignment") {
+                            msg += `📝 Assignment: ${item.title}\n`;
+                        } else if (item.type === "subject") {
+                            msg += `📚 Subject: ${item.subject || query}\n`;
+                        }
+                    });
+                    alert(msg);
+                }
+            })
+            .catch(err => alert("Search failed. Make sure server is running."));
+    }
+
+    // Show register form
+    function showRegister(type) {
+        document.getElementById("register-student").style.display = type === "student" ? "block" : "none";
+        document.getElementById("register-teacher").style.display = type === "teacher" ? "block" : "none";
+    }
+
+    // Show message helper
+    function showMessage(id, text, isError = false) {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.style.display = "block";
+        el.style.background = isError ? "#fee2e2" : "#ecfdf5";
+        el.style.color = isError ? "#b91c1c" : "#065f46";
+        
+        setTimeout(() => el.style.display = "none", 4000);
+    }
+
+    // Login function (unchanged logic, better UX)
+    function login() {
+        const role = document.getElementById("role").value;
+        const id = document.getElementById("id").value.trim();
+        const password = document.getElementById("password").value.trim();
+
+        if (!id || !password) {
+            showMessage("login-message", "Please fill ID and Password", true);
+            return;
+        }
+
+        apiFetch("/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ role, id, password })
+        })
+        .then(async r => ({ ok: r.ok, data: await r.json() }))
+        .then(({ ok, data: d }) => {
+            if (d.status === "success") {
+                localStorage.setItem("user", id);
+                localStorage.setItem("role", role);
+                localStorage.setItem("name", d.name);
+                localStorage.setItem("photo", d.photo || "");
+                if (d.subject) localStorage.setItem("subject", d.subject);
+                window.location.href = "dashboard.html";
+            } else {
+                if (d.status === "role_mismatch") {
+                    showMessage("login-message", d.message || "Selected role does not match this ID.", true);
+                } else if (d.status === "wrong_password") {
+                    showMessage("login-message", "Incorrect password.", true);
+                } else if (d.status === "user_not_found") {
+                    showMessage("login-message", "ID not found. Please register first.", true);
+                } else if (d.status === "invalid_role") {
+                    showMessage("login-message", "Please select a valid role.", true);
+                } else if (d.status === "missing_credentials") {
+                    showMessage("login-message", "Please enter both ID and password.", true);
+                } else if (!ok) {
+                    showMessage("login-message", "Login failed due to server validation.", true);
+                } else {
+                    showMessage("login-message", "Login failed. Check your ID / Password.", true);
+                }
+            }
+        })
+        .catch(() => showMessage("login-message", "Server error. Is backend running?", true));
+    }
+
+    function isStrongPassword(pwd) {
+        if (pwd.length > 12) return false;
+        if (!/[A-Z]/.test(pwd)) return false;
+        if (!/[^A-Za-z0-9]/.test(pwd)) return false;
+        return true;
+    }
+
+    function openChangePassword() {
+        document.getElementById("cp-role").value = document.getElementById("role").value;
+        document.getElementById("cp-id").value = document.getElementById("id").value.trim();
+        document.getElementById("cp-old").value = "";
+        document.getElementById("cp-new").value = "";
+        document.getElementById("cp-confirm").value = "";
+        const msg = document.getElementById("cp-message");
+        msg.style.display = "none";
+        document.getElementById("pwd-modal").style.display = "flex";
+    }
+
+    function closeChangePassword() {
+        document.getElementById("pwd-modal").style.display = "none";
+    }
+
+    function showCPMessage(text, isError = false) {
+        const el = document.getElementById("cp-message");
+        el.textContent = text;
+        el.style.display = "block";
+        el.style.background = isError ? "#fee2e2" : "#ecfdf5";
+        el.style.color = isError ? "#b91c1c" : "#065f46";
+    }
+
+    function submitChangePassword() {
+        const role = document.getElementById("cp-role").value;
+        const id = document.getElementById("cp-id").value.trim();
+        const old_password = document.getElementById("cp-old").value.trim();
+        const new_password = document.getElementById("cp-new").value.trim();
+        const confirm = document.getElementById("cp-confirm").value.trim();
+
+        if (!id || !old_password || !new_password || !confirm) {
+            showCPMessage("Please fill all fields.", true);
+            return;
+        }
+        if (new_password !== confirm) {
+            showCPMessage("New and confirm password do not match.", true);
+            return;
+        }
+        if (!isStrongPassword(new_password)) {
+            showCPMessage("Password must be max 12 chars with at least 1 uppercase and 1 special character.", true);
+            return;
+        }
+
+        apiFetch("/change_password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ role, id, old_password, new_password })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === "success") {
+                showCPMessage("Password changed successfully.");
+                setTimeout(closeChangePassword, 1000);
+            } else if (d.status === "wrong_old_password") {
+                showCPMessage("Current password is incorrect.", true);
+            } else if (d.status === "invalid_password") {
+                showCPMessage(d.message || "Password is invalid.", true);
+            } else if (d.status === "not_found") {
+                showCPMessage("User not found.", true);
+            } else {
+                showCPMessage("Could not change password.", true);
+            }
+        })
+        .catch(() => showCPMessage("Server error while changing password.", true));
+    }
+
+    // Register Student
+    function registerStudent() {
+        const id = document.getElementById("stu-id").value.trim();
+        const name = document.getElementById("stu-name").value.trim();
+
+        if (!id || !name) {
+            showMessage("register-message", "Please fill Student ID and Name", true);
+            return;
+        }
+
+        apiFetch("/register/student", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, name })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === "success") {
+                showMessage("register-message", "Student registered successfully!");
+                document.getElementById("stu-id").value = "";
+                document.getElementById("stu-name").value = "";
+            } else if (d.status === "exists") {
+                showMessage("register-message", "Student ID already exists!", true);
+            }
+        });
+    }
+
+    // Register Teacher
+    function registerTeacher() {
+        const id = document.getElementById("tea-id").value.trim();
+        const name = document.getElementById("tea-name").value.trim();
+        const subject = document.getElementById("tea-subject").value.trim();
+
+        if (!id || !name || !subject) {
+            showMessage("register-message", "Please fill all fields", true);
+            return;
+        }
+
+        apiFetch("/register/teacher", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, name, subject })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === "success") {
+                showMessage("register-message", "Teacher registered successfully!");
+                document.getElementById("tea-id").value = "";
+                document.getElementById("tea-name").value = "";
+                document.getElementById("tea-subject").value = "";
+            } else if (d.status === "exists") {
+                showMessage("register-message", "Teacher ID already exists!", true);
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

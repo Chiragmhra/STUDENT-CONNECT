@@ -1,0 +1,48 @@
+{
+    "123456": {
+        "name": "Rahul Chauhan",
+        "subject": "Microprocessors",
+        "timetable": {},
+        "doubts": {
+            "24011402": [
+                {
+                    "student": "24011402",
+                    "question": "hello sir",
+                    "answer": "hello beta",
+                    "asked_at": "27 Mar, 13:21"
+                }
+            ]
+        },
+        "messages": {
+            "24011402": [
+                {
+                    "from": "student",
+                    "text": "hello sir",
+                    "time": "27 Mar, 13:21"
+                },
+                {
+                    "from": "teacher",
+                    "text": "hello beta",
+                    "time": "27 Mar, 13:23"
+                },
+                {
+                    "from": "student",
+                    "text": "hii",
+                    "time": "30 Mar, 08:23"
+                }
+            ]
+        },
+        "photo": "",
+        "availability": [
+            {
+                "id": "4ec20939",
+                "date": "2026-03-27",
+                "time": "01:02",
+                "place": "library",
+                "booked_by": "24011402",
+                "booked_at": "27 Mar 2026, 13:32"
+            }
+        ],
+        "timetable_photo": "/uploads/timetables/tt_123456_f749d954.jpeg"
+    }
+}
